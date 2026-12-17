@@ -12,6 +12,8 @@ use App\Http\Controllers\FixtureController;
 use App\Http\Controllers\MatchesController;
 use App\Http\Controllers\StandingsController;
 use App\Http\Controllers\PlayerController;
+use App\Http\Controllers\PersonController;
+use App\Http\Controllers\TeamLeaderController;
 use App\Http\Controllers\PlayingScheduleController;
 use App\Http\Controllers\RefereeSanctionController;
 use App\Http\Controllers\RolController;
@@ -145,6 +147,20 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/player-create', [PlayerController::class, 'create'])->middleware('permission:jugadores.editar');
     Route::post('/player-update/{player_id}', [PlayerController::class, 'update'])->middleware('permission:jugadores.editar');
     Route::post('/player-delete/{player_id}', [PlayerController::class, 'destroy'])->middleware('permission:jugadores.editar');
+
+    // Traspaso de equipo: cierra el equipo anterior en el historial y abre el nuevo
+    Route::post('/player-transfer/{player_id}', [PlayerController::class, 'transfer'])->middleware('permission:jugadores.editar');
+
+    /////////////////////////////////////////////////// PERSONAS ///////////////////////////////////////////////////
+    // Busca por cédula para autocompletar fichas de jugador y dirigente
+    Route::get('/person-by-ci/{ci}', [PersonController::class, 'byCi']);
+
+    /////////////////////////////////////////////////// DIRIGENTES ///////////////////////////////////////////////////
+    Route::get('/team-leader', [TeamLeaderController::class, 'index']);
+    Route::get('/team-leader/{equipo_id}', [TeamLeaderController::class, 'byTeam']);
+    Route::post('/team-leader-create', [TeamLeaderController::class, 'create'])->middleware('permission:equipos.editar');
+    Route::post('/team-leader-update/{team_leader_id}', [TeamLeaderController::class, 'update'])->middleware('permission:equipos.editar');
+    Route::post('/team-leader-delete/{team_leader_id}', [TeamLeaderController::class, 'destroy'])->middleware('permission:equipos.editar');
 
     /////////////////////////////////////////////////// MATCHES ///////////////////////////////////////////////////
     Route::get('/match', [MatchesController::class, 'index']);
