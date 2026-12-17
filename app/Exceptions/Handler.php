@@ -4,6 +4,7 @@ namespace App\Exceptions;
 
 use Illuminate\Foundation\Exceptions\Handler as ExceptionHandler;
 use Illuminate\Auth\AuthenticationException;
+use Spatie\Permission\Exceptions\UnauthorizedException;
 use Throwable;
 
 class Handler extends ExceptionHandler
@@ -35,6 +36,16 @@ class Handler extends ExceptionHandler
                     'status' => 'error',
                     'message' => 'Sesión expirada o no autorizada. Por favor, inicia sesión de nuevo.'
                 ], 401);
+            }
+        });
+
+        // Usuario autenticado sin el permiso que pide la ruta (middleware 'permission:')
+        $this->renderable(function (UnauthorizedException $e, $request) {
+            if ($request->is('api/*')) {
+                return response()->json([
+                    'status' => 'error',
+                    'message' => 'No tiene permiso para realizar esta acción.'
+                ], 403);
             }
         });
     }

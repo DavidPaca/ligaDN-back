@@ -199,5 +199,8 @@ class DatabaseSeeder extends Seeder
                 ]
             );
         }
+    
+        /////////// ROLES Y PERMISOS ///////////
+        $this->call(RolesAndPermissionsSeeder::class);
     }
 }
