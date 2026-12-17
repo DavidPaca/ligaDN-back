@@ -4,9 +4,29 @@ namespace App\Http\Controllers;
 
 use App\Models\rol;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Validator;
 
 class RolController extends Controller
 {
+    private function reglas(bool $creando): array
+    {
+        return [
+            'name'        => ($creando ? 'required' : 'sometimes|required') . '|string|max:255',
+            'description' => 'nullable|string|max:500',
+            'status'      => 'nullable|in:V,E',
+        ];
+    }
+
+    private function mensajes(): array
+    {
+        return [
+            'name.required'   => 'Debe ingresar el nombre del rol.',
+            'name.max'        => 'El nombre del rol no puede superar los 255 caracteres.',
+            'description.max' => 'La descripción no puede superar los 500 caracteres.',
+            'status.in'       => 'El estado debe ser V (vigente) o E (eliminado).',
+        ];
+    }
+
     /**
      * Display a listing of the resource.
      */
@@ -25,9 +45,14 @@ class RolController extends Controller
      */
     public function create( Request $request)
     {
+        $validator = Validator::make($request->all(), $this->reglas(true), $this->mensajes());
+        if ($validator->fails()) {
+            return response()->json(['error' => 'Datos inválidos', 'detalles' => $validator->errors()], 422);
+        }
+
         // 1. Recolectar datos con un valor por defecto para el estado
-        $data = $request->all();
-        $data['status'] = $request->input('status', 'V'); // Si no envían estado, pone "A"
+        $data = $request->only(['name', 'description']);
+        $data['status'] = $request->input('status') ?: 'V';
 
         // 2. Crear el registro en la DB
         try {
@@ -74,6 +99,11 @@ class RolController extends Controller
      */
     public function update(Request $request, $rol_id)
     {
+        $validator = Validator::make($request->all(), $this->reglas(false), $this->mensajes());
+        if ($validator->fails()) {
+            return response()->json(['error' => 'Datos inválidos', 'detalles' => $validator->errors()], 422);
+        }
+
         try {
             $rol = rol::find($rol_id); // Buscamos con el parámetro de la URL
 
@@ -81,7 +111,7 @@ class RolController extends Controller
                 return response()->json(['error' => 'Rol no encontrado'], 404);
             }
 
-            $rol->update($request->all());
+            $rol->update($request->only(['name', 'description', 'status']));
 
             return response()->json([
                 'mensaje' => 'Rol actualizado con éxito',

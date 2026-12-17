@@ -4,9 +4,31 @@ namespace App\Http\Controllers;
 
 use App\Models\category;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Validator;
 
 class CategoryController extends Controller
 {
+    private function reglas(bool $creando): array
+    {
+        return [
+            'details'     => ($creando ? 'required' : 'sometimes|required') . '|string|max:255',
+            'gender'      => 'nullable|in:M,F',
+            'description' => 'nullable|string|max:500',
+            'status'      => 'nullable|in:V,E',
+        ];
+    }
+
+    private function mensajes(): array
+    {
+        return [
+            'details.required' => 'Debe ingresar el nombre de la categoría.',
+            'details.max'      => 'El nombre de la categoría no puede superar los 255 caracteres.',
+            'gender.in'        => 'El género debe ser M (Masculino) o F (Femenino).',
+            'description.max'  => 'La descripción no puede superar los 500 caracteres.',
+            'status.in'        => 'El estado debe ser V (vigente) o E (eliminado).',
+        ];
+    }
+
     /**
      * Display a listing of the resource.
      */
@@ -22,9 +44,14 @@ class CategoryController extends Controller
      */
     public function create( Request $request)
     {
+        $validator = Validator::make($request->all(), $this->reglas(true), $this->mensajes());
+        if ($validator->fails()) {
+            return response()->json(['error' => 'Datos inválidos', 'detalles' => $validator->errors()], 422);
+        }
+
         // 1. Recolectar datos con un valor por defecto para el estado
-        $data = $request->all();
-        $data['status'] = $request->input('status', 'V'); // Si no envían estado, pone "A"
+        $data = $request->only(['details', 'gender', 'description']);
+        $data['status'] = $request->input('status') ?: 'V';
 
         // 2. Crear el registro en la DB
         try {
@@ -71,6 +98,11 @@ class CategoryController extends Controller
      */
     public function update(Request $request, $category_id)
     {
+        $validator = Validator::make($request->all(), $this->reglas(false), $this->mensajes());
+        if ($validator->fails()) {
+            return response()->json(['error' => 'Datos inválidos', 'detalles' => $validator->errors()], 422);
+        }
+
         try {
             $category = category::find($category_id); // Buscamos con el parámetro de la URL
 
@@ -78,7 +110,7 @@ class CategoryController extends Controller
                 return response()->json(['error' => 'Category no encontrado'], 404);
             }
 
-            $category->update($request->all());
+            $category->update($request->only(['details', 'gender', 'description', 'status']));
 
             return response()->json([
                 'mensaje' => 'Category actualizado con éxito',

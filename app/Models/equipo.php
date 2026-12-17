@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Storage;
 
 class equipo extends Model
 {
@@ -20,7 +21,14 @@ class equipo extends Model
         'abrebiatura',
         'descripcion',
         'imagen',
+        'genre',
         'estado',
-        'estado_campeonato',
     ];
+
+    protected $appends = ['imagen_url'];
+
+    public function getImagenUrlAttribute()
+    {
+        return $this->imagen ? Storage::disk('public')->url($this->imagen) : null;
+    }
 }

@@ -4,10 +4,36 @@ namespace App\Http\Controllers;
 
 use App\Models\vocalia;
 use Illuminate\Http\Request;
-use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Validator;
 
 class VocaliaController extends Controller
 {
+    private function reglas(bool $creando): array
+    {
+        return [
+            'details'      => ($creando ? 'required' : 'sometimes|required') . '|string|max:255',
+            'description'  => 'nullable|string|max:500',
+            'price'        => 'nullable|numeric|decimal:0,2|min:0|max:99999999.99',
+            'date_vacalia' => 'nullable|date',
+            'status'       => 'nullable|in:V,E',
+        ];
+    }
+
+    private function mensajes(): array
+    {
+        return [
+            'details.required'  => 'Debe ingresar el nombre de la vocalía.',
+            'details.max'       => 'El nombre de la vocalía no puede superar los 255 caracteres.',
+            'description.max'   => 'La descripción no puede superar los 500 caracteres.',
+            'price.numeric'     => 'El valor debe ser un número.',
+            'price.decimal'     => 'El valor admite hasta 2 decimales.',
+            'price.min'         => 'El valor no puede ser negativo.',
+            'price.max'         => 'El valor es demasiado grande.',
+            'date_vacalia.date' => 'La fecha de la vocalía no es válida.',
+            'status.in'         => 'El estado debe ser V (vigente) o E (eliminado).',
+        ];
+    }
+
     /**
      * Display a listing of the resource.
      */
@@ -23,11 +49,16 @@ class VocaliaController extends Controller
      */
     public function create(Request $request)
     {
+        $validator = Validator::make($request->all(), $this->reglas(true), $this->mensajes());
+        if ($validator->fails()) {
+            return response()->json(['error' => 'Datos inválidos', 'detalles' => $validator->errors()], 422);
+        }
+
         // 1. Recolectar datos con un valor por defecto para el estado
-        $data = $request->all();
-        $data['status'] = $request->input('status', 'V'); // Si no envían estado, pone "A"
-        // GUARDAR FECHA ACTUAL: 'now()' genera la fecha y hora actual automáticamente
-        $data['date_vocalia'] = now()->format('Y-m-d');
+        $data = $request->only(['details', 'description', 'price']);
+        $data['status'] = $request->input('status') ?: 'V';
+        // La columna se llama 'date_vacalia'; si no se envía, se usa la fecha de hoy
+        $data['date_vacalia'] = $request->input('date_vacalia') ?: now()->format('Y-m-d');
         // 2. Crear el registro en la DB
         try {
             $nuevoVocalia = vocalia::create($data);
@@ -73,6 +104,11 @@ class VocaliaController extends Controller
      */
     public function update(Request $request, $vocalia_id)
     {
+        $validator = Validator::make($request->all(), $this->reglas(false), $this->mensajes());
+        if ($validator->fails()) {
+            return response()->json(['error' => 'Datos inválidos', 'detalles' => $validator->errors()], 422);
+        }
+
         try {
             $vocalia = vocalia::find($vocalia_id); // Buscamos con el parámetro de la URL
 
@@ -80,7 +116,7 @@ class VocaliaController extends Controller
                 return response()->json(['error' => 'Vocalia no encontrado'], 404);
             }
 
-            $vocalia->update($request->all());
+            $vocalia->update($request->only(['details', 'description', 'price', 'date_vacalia', 'status']));
 
             return response()->json([
                 'mensaje' => 'Vocalia actualizado con éxito',

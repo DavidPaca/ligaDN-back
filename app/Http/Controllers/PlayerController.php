@@ -49,10 +49,18 @@ class PlayerController extends Controller
                 'mensaje' => 'El jugador ya existe (Cédula o Número de camiseta duplicado en el equipo).'
             ], 400); // Código 400 para errores de validación
         }
-        // 2. Si no existe, procedemos a crear
+        // 2. Validar género
+        $validator = \Validator::make($request->all(), [
+            'genre' => 'nullable|in:M,F',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json(['error' => 'El campo genre debe ser M o F'], 422);
+        }
+
+        // 3. Si no existe, procedemos a crear
         $data = $request->all();
         $data['status'] = $request->input('status', 'V');
-        $data['birthdate'] = now()->format('Y-m-d');
 
         try {
             $nuevoPlayer = player::create($data);
@@ -97,6 +105,15 @@ class PlayerController extends Controller
      */
     public function update(Request $request, $player_id)
     {
+        // 1. Validar género
+        $validator = \Validator::make($request->all(), [
+            'genre' => 'nullable|in:M,F',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json(['error' => 'El campo genre debe ser M o F'], 422);
+        }
+
         try {
             $player = player::find($player_id);
             if (!$player) return response()->json(['error' => 'No encontrado'], 404);

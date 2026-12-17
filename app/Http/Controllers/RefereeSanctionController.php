@@ -4,9 +4,38 @@ namespace App\Http\Controllers;
 
 use App\Models\referee_sanction;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Validator;
 
 class RefereeSanctionController extends Controller
 {
+    private function reglas(bool $creando): array
+    {
+        return [
+            'details'       => ($creando ? 'required' : 'sometimes|required') . '|string|max:255',
+            'date_sanction' => 'nullable|date',
+            'description'   => 'nullable|string|max:500',
+            'price'         => 'nullable|numeric|decimal:0,2|min:0|max:99999999.99',
+            'word_initials' => 'nullable|string|max:10',
+            'status'        => 'nullable|in:V,E',
+        ];
+    }
+
+    private function mensajes(): array
+    {
+        return [
+            'details.required'     => 'Debe ingresar el nombre de la sanción.',
+            'details.max'          => 'El nombre de la sanción no puede superar los 255 caracteres.',
+            'date_sanction.date'   => 'La fecha de la sanción no es válida.',
+            'description.max'      => 'La descripción no puede superar los 500 caracteres.',
+            'price.numeric'        => 'El valor debe ser un número.',
+            'price.decimal'        => 'El valor admite hasta 2 decimales.',
+            'price.min'            => 'El valor no puede ser negativo.',
+            'price.max'            => 'El valor es demasiado grande.',
+            'word_initials.max'    => 'Las iniciales no pueden superar los 10 caracteres.',
+            'status.in'            => 'El estado debe ser V (vigente) o E (eliminado).',
+        ];
+    }
+
     /**
      * Display a listing of the resource.
      */
@@ -22,8 +51,13 @@ class RefereeSanctionController extends Controller
      */
     public function create( Request $request)
     {
-        $data = $request->all();
-        $data['status'] = $request->input('status', 'V'); // Si no envían estado, pone "A"
+        $validator = Validator::make($request->all(), $this->reglas(true), $this->mensajes());
+        if ($validator->fails()) {
+            return response()->json(['error' => 'Datos inválidos', 'detalles' => $validator->errors()], 422);
+        }
+
+        $data = $request->only(['details', 'date_sanction', 'description', 'price', 'word_initials']);
+        $data['status'] = $request->input('status') ?: 'V';
 
         try {
             $nuevoRefereeSanction = referee_sanction::create($data);
@@ -69,6 +103,11 @@ class RefereeSanctionController extends Controller
      */
     public function update(Request $request, $referee_sanction_id)
     {
+        $validator = Validator::make($request->all(), $this->reglas(false), $this->mensajes());
+        if ($validator->fails()) {
+            return response()->json(['error' => 'Datos inválidos', 'detalles' => $validator->errors()], 422);
+        }
+
         try {
             $referee_sanction = referee_sanction::find($referee_sanction_id); // Buscamos con el parámetro de la URL
 
@@ -76,7 +115,7 @@ class RefereeSanctionController extends Controller
                 return response()->json(['error' => 'Referee Sanction no encontrado'], 404);
             }
 
-            $referee_sanction->update($request->all());
+            $referee_sanction->update($request->only(['details', 'date_sanction', 'description', 'price', 'word_initials', 'status']));
 
             return response()->json([
                 'mensaje' => 'Referee Sanction actualizado con éxito',

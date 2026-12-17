@@ -15,6 +15,7 @@ class playing_schedule extends Model
     // ESTO ES LO QUE FALTA:
     protected $fillable = [
         'details',
+        'start_time',
         'description',
         'status',
     ];

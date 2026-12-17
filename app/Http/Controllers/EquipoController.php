@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\equipo;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 class EquipoController extends Controller
 {
@@ -24,12 +26,34 @@ class EquipoController extends Controller
      */
     public function create(Request $request)
     {
-        // 1. Recolectar datos con un valor por defecto para el estado
-        $data = $request->all();
-        $data['estado'] = $request->input('estado', 'V'); // Si no envían estado, pone "A"
-        $data['estado_campeonato'] = $request->input('estado_campeonato', 'A'); // Si no envían estado_campeonato, pone "V"
+        // 1. Validar los datos recibidos
+        $validator = \Validator::make($request->all(), [
+            'nombre_completo' => 'required|string|max:255',
+            'nombre_corto'    => 'nullable|string|max:255',
+            'abrebiatura'     => 'nullable|string|max:255',
+            'descripcion'     => 'nullable|string|max:500',
+            'imagen'          => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
+            // 'genre'           => 'nullable|in:M,F',
+        ]);
 
-        // 2. Crear el registro en la DB
+        if ($validator->fails()) {
+            return response()->json([
+                'error' => 'Datos inválidos',
+                'detalles' => $validator->errors()
+            ], 422);
+        }
+
+        // 2. Recolectar solo los campos permitidos, con un valor por defecto para el estado
+        $data = $request->only(['nombre_completo', 'nombre_corto', 'abrebiatura', 'descripcion', 'genre']);
+        $data['estado'] = $request->filled('estado') ? $request->input('estado') : 'V';
+
+        // 3. Subir la imagen (si viene) y guardar solo la ruta relativa en la BD
+        if ($request->hasFile('imagen')) {
+            $nombreGenerado = Str::random(20) . '.' . $request->file('imagen')->extension();
+            $data['imagen'] = Storage::disk('public')->putFileAs('equipos', $request->file('imagen'), $nombreGenerado);
+        }
+
+        // 4. Crear el registro en la DB
         try {
             $nuevoEquipo = equipo::create($data);
 
@@ -74,14 +98,35 @@ class EquipoController extends Controller
      */
     public function update(Request $request, $equipo_id)
     {
+        // 1. Validar genre e imagen si se envían
+        $validator = \Validator::make($request->all(), [
+            'genre'  => 'nullable|in:M,F',
+            'imagen' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json(['error' => 'Datos inválidos', 'detalles' => $validator->errors()], 422);
+        }
+
         try {
-            $equipo = equipo::find($equipo_id); // Buscamos con el parámetro de la URL
+            $equipo = equipo::find($equipo_id);
 
             if (!$equipo) {
                 return response()->json(['error' => 'Equipo no encontrado'], 404);
             }
 
-            $equipo->update($request->all());
+            $data = $request->except('imagen');
+
+            // Si llega una imagen nueva, reemplaza la anterior en disco
+            if ($request->hasFile('imagen')) {
+                if ($equipo->imagen) {
+                    Storage::disk('public')->delete($equipo->imagen);
+                }
+                $nombreGenerado = Str::random(20) . '.' . $request->file('imagen')->extension();
+                $data['imagen'] = Storage::disk('public')->putFileAs('equipos', $request->file('imagen'), $nombreGenerado);
+            }
+
+            $equipo->update($data);
 
             return response()->json([
                 'mensaje' => 'Equipo actualizado con éxito',
@@ -98,12 +143,11 @@ class EquipoController extends Controller
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy(equipo $equipo, $equipo_id)
+    public function destroy($equipo_id)
     {
         try {
             // 1. Buscar el equipo por el ID de la URL
             $equipo = equipo::find($equipo_id);
-            // var_dump($equipo);
             // 2. Verificar si existe
             if (!$equipo) {
                 return response()->json([
@@ -112,11 +156,12 @@ class EquipoController extends Controller
                 ], 404);
             }
 
-            // 3. Borrado Lógico: Cambiamos el estado_campeonato a 'A'
-            // También podrías cambiar el 'estado' a 'I' (Inactivo) si gustas
+            // 3. Borrado Lógico: cambiamos 'estado' a 'E' (Eliminado) para que
+            // deje de aparecer en index(), que filtra por estado = 'V'.
+            // El estado de participación por campeonato vive en championship_teams.status
+            // (un equipo puede estar Activo en un torneo y Retirado en otro).
             $equipo->update([
-                'estado_campeonato' => 'A',
-                // 'estado'           => 'I'
+                'estado' => 'E',
             ]);
 
             return response()->json([

@@ -5,8 +5,11 @@ use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\ChampionshipCategoriesController;
 use App\Http\Controllers\ChampionshipController;
 use App\Http\Controllers\ChampionshipTeamsController;
+use App\Http\Controllers\EliminatoriaController;
 use App\Http\Controllers\EquipoController;
+use App\Http\Controllers\FixtureController;
 use App\Http\Controllers\MatchesController;
+use App\Http\Controllers\StandingsController;
 use App\Http\Controllers\PlayerController;
 use App\Http\Controllers\PlayingScheduleController;
 use App\Http\Controllers\RefereeSanctionController;
@@ -14,8 +17,8 @@ use App\Http\Controllers\RolController;
 use App\Http\Controllers\VocaliaController;
 use App\Http\Controllers\MatchDetailsController;
 use App\Http\Controllers\TournamentPhasesController;
+use App\Http\Controllers\ViewController;
 use Illuminate\Http\Request;
-use Illuminate\Routing\ViewController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -88,22 +91,47 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/championship', [ChampionshipController::class, 'index']);
     Route::get('/championship-active', [ChampionshipController::class, 'indexChampionshipAC']);
     Route::get('/championship-unique/{championship_id}', [ChampionshipController::class, 'indexChampionshipUnique']);
+    // Cabecera de contexto: breadcrumb, unidades de competencia y siguiente paso
+    Route::get('/championship-context/{championship_id}', [ChampionshipController::class, 'context']);
     Route::post('/championship-create', [ChampionshipController::class, 'create']);
     Route::post('/championship-update/{championship_id}', [ChampionshipController::class, 'update']);
     Route::post('/championship-delete/{championship_id}', [ChampionshipController::class, 'destroy']); 
 
     /////////////////////////////////////////////////// CHAMPIONSHIP CATEGORIES ///////////////////////////////////////////////////
     // Route::get('/championship-category/{championship_id}/{category_id}', [ChampionshipCategoriesController::class, 'index']); 
-    Route::get('/championship-category/{championship_id}', [ChampionshipCategoriesController::class, 'index']); 
+    Route::get('/championship-category/{championship_id}', [ChampionshipCategoriesController::class, 'index']);
+    // Detalle de UNA unidad de competencia: alimenta la pantalla interna
+    // (breadcrumb + menú lateral contextual), igual para único y por categorías
+    Route::get('/championship-category-detail/{championship_category_id}', [ChampionshipCategoriesController::class, 'detail']);
     Route::post('/championship-category-create', [ChampionshipCategoriesController::class, 'create']);
     Route::post('/championship-category-update/{championship_category_id}', [ChampionshipCategoriesController::class, 'update']);
     Route::post('/championship-category-delete/{championship_category_id}', [ChampionshipCategoriesController::class, 'destroy']);
 
     /////////////////////////////////////////////////// CHAMPIONSHIP TEAMS ///////////////////////////////////////////////////
     Route::get('/championship-team', [ChampionshipTeamsController::class, 'index']);
+    Route::get('/championship-team/{championship_category_id}', [ChampionshipTeamsController::class, 'indexByUnit']);
     Route::post('/championship-team-create', [ChampionshipTeamsController::class, 'create']);
     Route::post('/championship-team-update/{championship_team_id}', [ChampionshipTeamsController::class, 'update']);
     Route::post('/championship-team-delete/{championship_team_id}', [ChampionshipTeamsController::class, 'destroy']);
+
+    /////////////////////////////////////////////////// FIXTURE (fase regular) — CONTRATO-FIXTURE.md ///////////////////////////////////////////////////
+    Route::get('/match-category/{championship_category_id}', [FixtureController::class, 'byCategory']);
+    Route::post('/match-fixture-preview/{championship_category_id}', [FixtureController::class, 'preview']);
+    Route::post('/match-fixture-generate/{championship_category_id}', [FixtureController::class, 'generate']);
+    Route::post('/match-fixture-delete/{championship_category_id}', [FixtureController::class, 'fixtureDelete']);
+    Route::post('/match-fixture-vuelta-preview/{championship_category_id}', [FixtureController::class, 'vueltaPreview']);
+    Route::post('/match-fixture-vuelta-generate/{championship_category_id}', [FixtureController::class, 'vueltaGenerate']);
+
+    /////////////////////////////////////////////////// ELIMINATORIA ///////////////////////////////////////////////////
+    // CONTRATO-FIXTURE-LIGUILLA.md (el borrado no está en el contrato: sin él, "Elimínela antes de generar otra" no tendría salida)
+    Route::get('/match-eliminatoria/{championship_category_id}', [EliminatoriaController::class, 'index']);
+    Route::post('/match-fixture-eliminatoria-generate/{championship_category_id}', [EliminatoriaController::class, 'generate']);
+    Route::post('/match-eliminatoria-delete/{championship_category_id}', [EliminatoriaController::class, 'destroy']);
+
+    /////////////////////////////////////////////////// CLASIFICACIÓN ///////////////////////////////////////////////////
+    Route::get('/championship-category-standings/{championship_category_id}', [StandingsController::class, 'index']);
+    Route::post('/championship-category-standings-adjustment/{championship_category_id}', [StandingsController::class, 'storeAdjustment']);
+    Route::get('/championship-category-standings-adjustments/{championship_category_id}', [StandingsController::class, 'adjustments']);
 
     /////////////////////////////////////////////////// PLAYERS ///////////////////////////////////////////////////
     Route::get('/player', [PlayerController::class, 'index']);
@@ -117,6 +145,9 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/match-create', [MatchesController::class, 'create']);
     Route::post('/match-update/{match_id}', [MatchesController::class, 'update']);
     Route::post('/match-delete/{match_id}', [MatchesController::class, 'destroy']);
+    // Cierre de acta (Vocalía): marca el partido jugado y lo reabre. No lo toca Fixture.
+    Route::post('/match-close/{match_id}', [MatchesController::class, 'close']);
+    Route::post('/match-reopen/{match_id}', [MatchesController::class, 'reopen']);
 
     /////////////////////////////////////////////////// MATCH DETAILS (Goles/Tarjetas) ///////////////////////////////////////////////////
     Route::get('/match-detail', [MatchDetailsController::class, 'index']);
