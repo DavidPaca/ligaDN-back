@@ -14,6 +14,7 @@ use App\Http\Controllers\StandingsController;
 use App\Http\Controllers\PlayerController;
 use App\Http\Controllers\PersonController;
 use App\Http\Controllers\TeamLeaderController;
+use App\Http\Controllers\TarifasController;
 use App\Http\Controllers\PlayingScheduleController;
 use App\Http\Controllers\RefereeSanctionController;
 use App\Http\Controllers\RolController;
@@ -161,6 +162,21 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/team-leader-create', [TeamLeaderController::class, 'create'])->middleware('permission:equipos.editar');
     Route::post('/team-leader-update/{team_leader_id}', [TeamLeaderController::class, 'update'])->middleware('permission:equipos.editar');
     Route::post('/team-leader-delete/{team_leader_id}', [TeamLeaderController::class, 'destroy'])->middleware('permission:equipos.editar');
+
+    /////////////////////////////////////////////////// TARIFAS Y REGLAS (Fase 2) ///////////////////////////////////////////////////
+    // Catálogo de conceptos de cobro (vocalía, inscripción, garantía, multas, sanciones)
+    Route::get('/charge-concepts', [TarifasController::class, 'concepts']);
+    Route::post('/charge-concept-create', [TarifasController::class, 'conceptCreate'])->middleware('permission:catalogos.editar');
+    Route::post('/charge-concept-update/{charge_concept_id}', [TarifasController::class, 'conceptUpdate'])->middleware('permission:catalogos.editar');
+    Route::post('/charge-concept-delete/{charge_concept_id}', [TarifasController::class, 'conceptDelete'])->middleware('permission:catalogos.editar');
+    // Tarifas del torneo (?championship_category_id= para una categoría)
+    Route::get('/championship-fees/{championship_id}', [TarifasController::class, 'fees']);
+    Route::post('/championship-fees/{championship_id}', [TarifasController::class, 'feesSave'])->middleware('permission:tarifas.editar');
+    // Reglas de la competencia (puntos, suspensiones, valla menos vencida)
+    Route::get('/competition-rules/{championship_id}', [TarifasController::class, 'rules']);
+    Route::post('/competition-rules/{championship_id}', [TarifasController::class, 'rulesSave'])->middleware('permission:torneos.editar');
+    // Calificación del árbitro (Muy buena, Buena, Regular, Mala)
+    Route::get('/referee-ratings', [TarifasController::class, 'refereeRatings']);
 
     /////////////////////////////////////////////////// MATCHES ///////////////////////////////////////////////////
     Route::get('/match', [MatchesController::class, 'index']);

@@ -463,9 +463,14 @@ class CompetitionService
             $filas[$equipoId]['adjustment_reason'] = $delEquipo->pluck('reason')->implode('; ');
         }
 
+        // Puntos por resultado: reglas editables del torneo/categoría (por defecto 3, 1, 0)
+        $pv = (int) RuleService::valor('puntos_victoria', (int) $unit->championship_id, (int) $unitId);
+        $pe = (int) RuleService::valor('puntos_empate', (int) $unit->championship_id, (int) $unitId);
+        $pd = (int) RuleService::valor('puntos_derrota', (int) $unit->championship_id, (int) $unitId);
+
         foreach ($filas as &$fila) {
             $fila['goal_diff'] = $fila['goals_for'] - $fila['goals_against'];
-            $fila['points'] = $fila['won'] * 3 + $fila['drawn'] + $fila['adjustment'];
+            $fila['points'] = $fila['won'] * $pv + $fila['drawn'] * $pe + $fila['lost'] * $pd + $fila['adjustment'];
         }
         unset($fila);
 
