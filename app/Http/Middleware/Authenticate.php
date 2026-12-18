@@ -12,6 +12,8 @@ class Authenticate extends Middleware
      */
     protected function redirectTo(Request $request): ?string
     {
-        return $request->expectsJson() ? null : route('login');
+        // Esta app es solo API (no hay página de login en Laravel): sin token se responde 401 en JSON,
+        // aunque la petición no envíe el header Accept: application/json.
+        return null;
     }
 }
