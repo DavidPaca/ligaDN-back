@@ -333,7 +333,7 @@ class MatchSheetService
             'campeonato' => $unidad->championship->name ?? '',
             'fecha_numero' => $match->round_number !== null ? str_pad((string) $match->round_number, 2, '0', STR_PAD_LEFT) : '',
             'fase' => self::fase($match),
-            'categoria' => trim(($categoria->details ?? '') . ' ' . ($categoria->gender ?? '')),
+            'categoria' => trim(($categoria->details ?? '') . ' ' . (['M' => 'Masculino', 'F' => 'Femenino'][strtoupper((string) ($categoria->gender ?? ''))] ?? ($categoria->gender ?? ''))),
             'dia' => $match->match_date ? date('d/m/Y', strtotime($match->match_date)) : '',
             'hora' => $hora,
             'lugar' => config('liga.lugar', 'Divino Niño'),
