@@ -1306,6 +1306,27 @@ Sanciones acumuladas por jugador (tarjetas + deuda económica).
 
 ---
 
+## Hoja de vocalía (Fase 3)
+
+Una hoja por partido, con número correlativo de toda la liga (`0153`). Generarla crea el cobro de vocalía de cada equipo (arbitraje + seguro + aporte + otros gastos, con las tarifas vigentes) y pasa a esa hoja lo que el equipo tenga pendiente (sanciones, multas). Generar otra vez el mismo partido devuelve la misma hoja; `regenerar=true` la rehace con el mismo número (solo si no está digitada ni tiene cobros pagados). El PDF es A4 vertical: cara (plantilla y cobro) + reverso (observaciones y penalización) por cada hoja, para imprimir a doble cara.
+
+| Método y ruta | Permiso | Cuerpo / parámetros |
+|---|---|---|
+| `POST /match-vocal-team/{match_id}` | fixture.editar | `vocal_team_id` (null lo quita; no puede ser local ni visitante) |
+| `POST /match-sheet-generate/{match_id}` | fixture.editar | `regenerar` (bool, opcional), `numero_inicial` (opcional, solo si es mayor al último número) |
+| `POST /match-sheets-generate` | fixture.editar | `championship_category_id` + `round_number` (+ `stage` RE/EL), **o** `match_date` (todas las categorías de ese día); `regenerar`, `numero_inicial` opcionales. Devuelve `data` (hojas) y `omitidos` (con motivo) |
+| `GET /match-sheet/{match_id}` | token | Datos de la hoja (vista previa). 404 si no está generada |
+| `GET /match-sheet-pdf/{match_id}` | token | PDF de la hoja |
+| `GET /match-sheets-pdf` | token | Mismos filtros que `match-sheets-generate`. PDF de las hojas ya generadas, en orden de hora y cancha |
+
+`GET /match-category/...` ahora incluye en cada partido `vocal_team` y `sheet` (`numero`, `digitized`, `print_count`) o `null`.
+
+Eliminar un partido, un fixture o una eliminatoria anula sus hojas y su cobro de vocalía; no se permite si alguna hoja ya está digitada o tiene cobros pagados.
+
+Tablas nuevas: `match_sheets`, `match_sheet_teams` (plantilla impresa en JSON y total), `charges` (todo lo que un equipo debe; `status` PE pendiente · PA pagado · AN anulado). Columna nueva: `matches.vocal_team_id`.
+
+---
+
 ## Modelo de datos
 
 Las 22 tablas de `ligadn_db` (incluida `standings_adjustments`, nueva), tomado de `DESCRIBE`. Las vistas SQL (`view_*`) son de solo lectura por naturaleza.

@@ -146,7 +146,10 @@ class CompetitionService
     {
         $scores = self::scores($matches);
 
-        $equipoIds = $matches->pluck('local_team_id')->merge($matches->pluck('visitor_team_id'))->filter()->unique();
+        $equipoIds = $matches->pluck('local_team_id')->merge($matches->pluck('visitor_team_id'))->merge($matches->pluck('vocal_team_id'))->filter()->unique();
+        $hojas = \App\Models\MatchSheet::whereIn('match_id', $matches->pluck('match_id'))->where('status', 'V')
+            ->get(['match_sheet_id', 'match_id', 'sheet_number', 'digitized_at', 'print_count'])
+            ->keyBy('match_id');
         $equipos = equipo::whereIn('equipo_id', $equipoIds)
             ->get(['equipo_id', 'nombre_completo', 'nombre_corto', 'abrebiatura', 'imagen'])
             ->keyBy('equipo_id');
@@ -171,7 +174,8 @@ class CompetitionService
             'imagen' => $equipos[$id]->imagen,
         ] : null;
 
-        return $matches->map(function ($match) use ($scores, $equipoPayload, $schedules, $conEventos) {
+        return $matches->map(function ($match) use ($scores, $equipoPayload, $schedules, $conEventos, $hojas) {
+            $hoja = $hojas[$match->match_id] ?? null;
             $score = $scores[$match->match_id] ?? ['local' => 0, 'visitor' => 0];
             $jugado = $match->status_match === 'JU';
             $schedule = $match->playing_schedule_id ? ($schedules[$match->playing_schedule_id] ?? null) : null;
@@ -195,6 +199,14 @@ class CompetitionService
                 ] : null,
                 'local_team' => $equipoPayload($match->local_team_id),
                 'visitor_team' => $equipoPayload($match->visitor_team_id),
+                'vocal_team' => $equipoPayload($match->vocal_team_id),
+                'sheet' => $hoja ? [
+                    'match_sheet_id' => (int) $hoja->match_sheet_id,
+                    'sheet_number' => (int) $hoja->sheet_number,
+                    'numero' => $hoja->numero,
+                    'digitized' => (bool) $hoja->digitized_at,
+                    'print_count' => (int) $hoja->print_count,
+                ] : null,
                 'home_from_match_id' => $match->home_from_match_id ? (int) $match->home_from_match_id : null,
                 'away_from_match_id' => $match->away_from_match_id ? (int) $match->away_from_match_id : null,
                 'local_goals' => $jugado ? $score['local'] : null,

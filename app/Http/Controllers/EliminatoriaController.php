@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\championship_categories;
 use App\Models\matches;
 use App\Services\CompetitionService;
+use App\Services\MatchSheetService;
 use Illuminate\Support\Facades\DB;
 
 class EliminatoriaController extends Controller
@@ -61,8 +62,16 @@ class EliminatoriaController extends Controller
             return CompetitionService::invalid('championship_category_id', 'No se puede eliminar la eliminatoria: hay partidos con goles o tarjetas registrados.');
         }
 
+        $motivoHoja = MatchSheetService::motivoNoAnulable($partidos->pluck('match_id'));
+        if ($motivoHoja) {
+            return CompetitionService::invalid('championship_category_id', "No se puede eliminar la eliminatoria: {$motivoHoja}");
+        }
+
         $total = $partidos->count();
-        matches::whereIn('match_id', $partidos->pluck('match_id'))->update(['status' => 'E']);
+        DB::transaction(function () use ($partidos) {
+            MatchSheetService::anularDePartidos($partidos->pluck('match_id'));
+            matches::whereIn('match_id', $partidos->pluck('match_id'))->update(['status' => 'E']);
+        });
 
         return response()->json([
             'status' => 'success',

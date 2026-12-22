@@ -31,6 +31,7 @@ class matches extends Model
         'away_from_match_id',
         'playing_schedule_id',
         'vocalia_id',
+        'vocal_team_id',
         'referee_id',
         'match_date',
         'field_number',
@@ -58,6 +59,16 @@ class matches extends Model
     public function championshipCategory()
     {
         return $this->belongsTo(championship_categories::class, 'championship_category_id', 'championship_category_id');
+    }
+
+    public function vocalTeam()
+    {
+        return $this->belongsTo(equipo::class, 'vocal_team_id', 'equipo_id');
+    }
+
+    public function sheet()
+    {
+        return $this->hasOne(MatchSheet::class, 'match_id', 'match_id')->where('status', 'V');
     }
 
     public function playingSchedule()

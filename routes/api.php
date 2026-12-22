@@ -20,6 +20,7 @@ use App\Http\Controllers\RefereeSanctionController;
 use App\Http\Controllers\RolController;
 use App\Http\Controllers\VocaliaController;
 use App\Http\Controllers\MatchDetailsController;
+use App\Http\Controllers\MatchSheetController;
 use App\Http\Controllers\TournamentPhasesController;
 use App\Http\Controllers\ViewController;
 use Illuminate\Http\Request;
@@ -192,4 +193,12 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/match-detail-create', [MatchDetailsController::class, 'create'])->middleware('permission:resultados.editar');
     Route::post('/match-detail-update/{match_detail_id}', [MatchDetailsController::class, 'update'])->middleware('permission:resultados.editar');
     Route::post('/match-detail-delete/{match_detail_id}', [MatchDetailsController::class, 'destroy'])->middleware('permission:resultados.editar');
+
+    // Hoja de vocalía (Fase 3). Ver/imprimir: todos. Generar (crea el cobro de vocalía): fixture.editar
+    Route::post('/match-vocal-team/{match_id}', [MatchSheetController::class, 'setVocalTeam'])->middleware('permission:fixture.editar');
+    Route::post('/match-sheet-generate/{match_id}', [MatchSheetController::class, 'generate'])->middleware('permission:fixture.editar');
+    Route::post('/match-sheets-generate', [MatchSheetController::class, 'generateMany'])->middleware('permission:fixture.editar');
+    Route::get('/match-sheet/{match_id}', [MatchSheetController::class, 'show']);
+    Route::get('/match-sheet-pdf/{match_id}', [MatchSheetController::class, 'pdf']);
+    Route::get('/match-sheets-pdf', [MatchSheetController::class, 'pdfMany']);
 });

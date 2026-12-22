@@ -6,6 +6,7 @@ use App\Models\equipo;
 use App\Models\matches;
 use App\Models\playing_schedule;
 use App\Services\CompetitionService;
+use App\Services\MatchSheetService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -371,8 +372,16 @@ class MatchesController extends Controller
             return CompetitionService::invalid('match_id', 'El partido tiene goles o tarjetas registrados. Elimínelos desde Vocalía primero.');
         }
 
+        $motivoHoja = MatchSheetService::motivoNoAnulable(collect([$match->match_id]));
+        if ($motivoHoja) {
+            return CompetitionService::invalid('match_id', "No se puede eliminar el partido: {$motivoHoja}");
+        }
+
         try {
-            $match->update(['status' => 'E']);
+            DB::transaction(function () use ($match) {
+                MatchSheetService::anularDePartidos(collect([$match->match_id]));
+                $match->update(['status' => 'E']);
+            });
         } catch (\Exception $e) {
             return response()->json(['error' => 'Error al eliminar'], 500);
         }

@@ -7,6 +7,7 @@ use App\Models\championship_categories;
 use App\Models\matches;
 use App\Models\playing_schedule;
 use App\Services\CompetitionService;
+use App\Services\MatchSheetService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -180,8 +181,14 @@ class FixtureController extends Controller
             return CompetitionService::invalid('championship_category_id', 'No se puede eliminar el fixture: hay partidos con goles o tarjetas registrados.');
         }
 
+        $motivoHoja = MatchSheetService::motivoNoAnulable($partidos->pluck('match_id'));
+        if ($motivoHoja) {
+            return CompetitionService::invalid('championship_category_id', "No se puede eliminar el fixture: {$motivoHoja}");
+        }
+
         $total = $partidos->count();
         DB::transaction(function () use ($partidos, $soloVuelta, $unidad) {
+            MatchSheetService::anularDePartidos($partidos->pluck('match_id'));
             matches::whereIn('match_id', $partidos->pluck('match_id'))->update(['status' => 'E']);
             // Sin vuelta, la unidad vuelve a ser "solo ida"
             if ($soloVuelta && $unidad->two_legs) {
